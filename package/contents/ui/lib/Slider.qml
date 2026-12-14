@@ -92,30 +92,35 @@ Card {
         RowLayout {
             Layout.fillHeight: true
             Layout.fillWidth: true
-            spacing: 0
+            spacing: 8 * root.scale
 
-            Kirigami.Icon {
-                id: icon
-                source: sliderComp.source
-                visible: !sliderComp.useIconButton
-                Layout.preferredHeight: root.largeFontSize*2
-                Layout.preferredWidth: Layout.preferredHeight
-                Layout.margins: 0
-            }
-            
-            PlasmaComponents.ToolButton {
-                id: iconButton
-                visible: sliderComp.useIconButton
-                icon.name: sliderComp.source
-                Layout.preferredHeight: root.largeFontSize*2
-                Layout.preferredWidth: Layout.preferredHeight
-                onClicked: sliderComp.actionButtonClicked()
+            Item {
+                Layout.preferredWidth: 22 * root.scale
+                Layout.preferredHeight: 22 * root.scale
+                Layout.alignment: Qt.AlignVCenter
+
+                Kirigami.Icon {
+                    id: icon
+                    anchors.centerIn: parent
+                    source: sliderComp.source
+                    width: 18 * root.scale
+                    height: 18 * root.scale
+                    opacity: 0.9
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: sliderComp.useIconButton
+                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: sliderComp.actionButtonClicked()
+                }
             }
 
             Loader {
                 id: sliderLoader
                 sourceComponent: root.usePlasmaSliders ? plasmaSlider : customSlider
                 Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
                 Layout.margins: 0
             }
 
@@ -126,49 +131,58 @@ Card {
                     id: slider
                     Layout.fillWidth: true
                     Layout.margins: 0
+                    padding: 0
                     from: sliderComp.from
                     to: sliderComp.to
                     stepSize: sliderComp.stepSize
                     snapMode: Slider.SnapAlways
 
-                    background: Rectangle {
-                        x: slider.leftPadding
-                        y: slider.topPadding + slider.availableHeight / 2 - height / 2
-                        implicitWidth: 200
-                        implicitHeight: thinSlider ? 7 : mediumSizeSlider ? 11 : 22
-                        width: slider.availableWidth
-                        height: parent.height
-                        radius: height / 2
-                        color: root.disabledBgColor
-                        border.color: root.isDarkTheme ? root.disabledBgColor : Qt.rgba(0, 0, 0, 0.27)
+                    readonly property int trackHeight: {
+                        const base = thinSlider ? 8 : mediumSizeSlider ? 12 : 20
+                        const scaled = Math.round(base * root.scale)
+                        return scaled % 2 === 0 ? scaled : scaled + 1
+                    }
+                    readonly property int handleSize: thinSlider ? 16 : trackHeight
 
-                        Rectangle {
+                    implicitHeight: Math.max(trackHeight, handleSize) + 4
+
+                    background: Kirigami.ShadowedRectangle {
+                        x: slider.leftPadding
+                        y: slider.topPadding + (slider.availableHeight - height) / 2
+                        implicitWidth: 200
+                        implicitHeight: slider.trackHeight
+                        width: slider.availableWidth
+                        height: slider.trackHeight
+                        radius: height / 2
+                        color: root.trackBgColor
+                        border.width: 0
+
+                        Kirigami.ShadowedRectangle {
                             id: levelIndicator
-                            width: (value - from) / (to - from) * (slider.width - handle.width) + (handle.width)
-                            height: parent.height - 2
-                            color:  highlightColor
+                            x: 0
+                            y: 0
+                            width: Math.max(height, slider.visualPosition * (slider.availableWidth - slider.handleSize) + slider.handleSize)
+                            height: parent.height
                             radius: height / 2
+                            color: highlightColor
                             border.width: 0
-                            anchors.verticalCenter: parent.verticalCenter
                         }
                     }
 
-                    handle: Rectangle {
+                    handle: Kirigami.ShadowedRectangle {
                         id: handle
                         x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
-                        y: slider.topPadding + slider.availableHeight / 2 - height / 2
-                        implicitWidth: thinSlider ? 17 : 
-                                        (mediumSizeSlider&&(slider.hovered || slider.pressed)) ? levelIndicator.height*3.7 : 
-                                        levelIndicator.height
-                        implicitHeight: thinSlider ? 17 : 
-                                        (mediumSizeSlider&&(slider.hovered || slider.pressed)) ? levelIndicator.height*2.5 :
-                                        levelIndicator.height
-                        radius: mediumSizeSlider ? 10 : height / 2
-                        color: mediumSizeSlider && slider.pressed ? "transparent" : slider.pressed ? "#f0f0f0" : "#f6f6f6"
-                        border.color: "#bdbebf"
-                        Behavior on implicitWidth {
-                            NumberAnimation { duration: 200 }
-                        }
+                        y: slider.topPadding + (slider.availableHeight - height) / 2
+                        implicitWidth: slider.handleSize
+                        implicitHeight: slider.handleSize
+                        width: slider.handleSize
+                        height: slider.handleSize
+                        radius: height / 2
+                        color: slider.pressed ? "#e6e6e6" : "#ffffff"
+                        border.width: 0
+                        shadow.size: 6
+                        shadow.yOffset: 1
+                        shadow.color: Qt.rgba(0, 0, 0, 0.28)
                     }
 
                     WheelHandler {
