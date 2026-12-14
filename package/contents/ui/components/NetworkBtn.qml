@@ -39,6 +39,9 @@ Lib.CardButton {
     readonly property var isAirplane: airplaneCheckchecked && airplaneCheckVisible
     readonly property var isWired: wiredCheckchecked && wiredCheckVisible
     readonly property bool isConnected: network.networkStatus.activeConnections !== ""
+    readonly property string activeIconName: String(network.activeConnectionIcon || "")
+    readonly property bool isActiveWired: isConnected && activeIconName.indexOf("wired") !== -1
+    readonly property bool isActiveWifi: isConnected && activeIconName.indexOf("wireless") !== -1
 
     Network {
         id: network
@@ -74,7 +77,12 @@ Lib.CardButton {
 
     Layout.fillWidth: true
     Layout.fillHeight: true
-    heading: isLongButton ? (isWifi ? "Wi-Fi" : isAirplane ? "Airplane" : "Network") : ""
+    heading: isLongButton
+        ? (isAirplane ? "Airplane"
+           : isActiveWired ? "Wired"
+           : isActiveWifi ? "Wi-Fi"
+           : isWifi ? "Wi-Fi" : "Network")
+        : ""
 
     title: (isLongButton && isConnected)
         ? ("↓ " + formatSpeed(downloadSpeedSensor.value) + "  ↑ " + formatSpeed(uploadSpeedSensor.value))
