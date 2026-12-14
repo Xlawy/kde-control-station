@@ -16,12 +16,20 @@ Lib.Card {
     Layout.fillWidth: true
     Layout.fillHeight: true
 
+    MouseArea {
+        id: cardBgMouse
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: fullRep.togglePage(fullRep.defaultInitialWidth, 430, vantagePage)
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: root.largeSpacing
         spacing: 5 * root.scale
 
-        // Row 1: Header + CPU/DRAM badges + open detail page
+        // Row 1: Header + CPU/DRAM badges + arrow indicator
         RowLayout {
             Layout.fillWidth: true
             spacing: root.smallSpacing
@@ -72,27 +80,13 @@ Lib.Card {
                 }
             }
 
-            // Open full Vantage page button
-            Rectangle {
-                radius: 6 * root.scale
-                color: moreMouse.containsMouse ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.16) : "transparent"
-                implicitWidth: 20 * root.scale
-                implicitHeight: 20 * root.scale
-
-                Kirigami.Icon {
-                    anchors.centerIn: parent
-                    source: "arrow-right"
-                    width: 12 * root.scale
-                    height: 12 * root.scale
-                }
-
-                MouseArea {
-                    id: moreMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: fullRep.togglePage(fullRep.defaultInitialWidth, 430, vantagePage)
-                }
+            // Arrow indicator (entire card background is clickable)
+            Kirigami.Icon {
+                source: "arrow-right"
+                Layout.preferredWidth: 14 * root.scale
+                Layout.preferredHeight: 14 * root.scale
+                opacity: cardBgMouse.containsMouse ? 1.0 : 0.6
+                Behavior on opacity { NumberAnimation { duration: 120 } }
             }
         }
 
