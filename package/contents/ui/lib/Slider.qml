@@ -47,6 +47,13 @@ Card {
         }
     }
 
+    MouseArea {
+        anchors.fill: parent
+        enabled: sliderComp.canTogglePage
+        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: sliderComp.clicked()
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: root.largeSpacing
@@ -207,15 +214,6 @@ Card {
                     stepSize: sliderComp.stepSize
                     snapMode: Slider.SnapAlways
                 }
-            }
-            
-            PlasmaComponents.ToolButton {
-                id: openVolumePageButton
-                visible: sliderComp.canTogglePage
-                icon.name: "arrow-right"
-                Layout.preferredHeight: root.largeFontSize*2
-                Layout.preferredWidth: Layout.preferredHeight
-                onClicked: sliderComp.clicked()
             }
         }
     }

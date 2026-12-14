@@ -80,14 +80,6 @@ Lib.Card {
                     opacity: 0.88
                 }
             }
-
-            Kirigami.Icon {
-                source: "arrow-right"
-                Layout.preferredWidth: 13 * root.scale
-                Layout.preferredHeight: 13 * root.scale
-                opacity: cardBgMouse.containsMouse ? 1.0 : 0.55
-                Behavior on opacity { NumberAnimation { duration: 120 } }
-            }
         }
 
         // Row 2: Power Mode segmented track

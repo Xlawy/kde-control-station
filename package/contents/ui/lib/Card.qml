@@ -137,6 +137,7 @@ Rectangle {
 
         Kirigami.Icon {
             source: "arrow-right"
+            visible: false
             width: 15
             height: width
             scale: contentOverflowIndicator.opacity
