@@ -1,31 +1,73 @@
-import QtQml 2.15
-import QtQuick 2.15
-import QtQuick.Layouts 1.15
-//import QtGraphicalEffects 1.0
+pragma ComponentBehavior: Bound
 
-import org.kde.plasma.plasmoid
-import org.kde.plasma.core as PlasmaCore
+import QtQuick
+import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-Item {
+import org.kde.plasma.components as PlasmaComponents
+import org.kde.plasma.plasmoid
+
+PlasmaComponents.ToolButton {
     id: compactRep
-    
-    readonly property bool useCustomButtonImage: (Plasmoid.configuration.useCustomButtonImage && Plasmoid.configuration.customButtonImage.length != 0)
-    
-    RowLayout {
-        anchors.fill: parent
-        
-        Kirigami.Icon {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            source: useCustomButtonImage ? Plasmoid.configuration.customButtonImage : Plasmoid.configuration.icon
-            smooth: true
-            
-            MouseArea {
-                anchors.fill: parent
-                onClicked: {
-                    root.expanded = !root.expanded
+
+    required property PlasmoidItem controller
+    required property int panelButtonWidth
+    required property bool showPanelSwitches
+
+    Layout.minimumWidth: panelButtonWidth
+    Layout.preferredWidth: panelButtonWidth
+    padding: 0
+    Accessible.name: Plasmoid.title
+
+    onClicked: controller.expanded = !controller.expanded
+    Keys.onReturnPressed: animateClick()
+    Keys.onEnterPressed: animateClick()
+
+    contentItem: Item {
+        Column {
+            anchors.centerIn: parent
+            spacing: 3
+            scale: 0.875
+            opacity: 0.93
+            visible: compactRep.showPanelSwitches
+
+            Repeater {
+                model: [true, false]
+
+                Item {
+                    id: controlMark
+                    required property bool modelData
+                    width: 16
+                    height: 5
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: controlMark.modelData ? 0 : parent.width - width
+                        width: 10
+                        height: 3
+                        radius: height / 2
+                        color: Kirigami.Theme.textColor
+                    }
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: controlMark.modelData ? parent.width - width : 0
+                        width: 4
+                        height: width
+                        radius: height / 2
+                        color: Kirigami.Theme.textColor
+                    }
                 }
             }
+        }
+
+        Kirigami.Icon {
+            anchors.centerIn: parent
+            width: Math.min(26, parent.width, parent.height + 3)
+            height: width
+            roundToIconSize: false
+            visible: !compactRep.showPanelSwitches
+            source: Plasmoid.icon
+            color: Kirigami.Theme.textColor
         }
     }
 }

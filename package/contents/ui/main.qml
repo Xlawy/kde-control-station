@@ -1,5 +1,6 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
+import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import "js/colorType.js" as ColorType
@@ -56,7 +57,9 @@ PlasmoidItem {
     property color redColor: Kirigami.Theme.negativeTextColor
     
     // Main Icon
-     Plasmoid.icon: Plasmoid.configuration.useCustomButtonImage ? Plasmoid.configuration.customButtonImage : Plasmoid.configuration.icon
+    Plasmoid.icon: Plasmoid.configuration.useCustomButtonImage
+        && Plasmoid.configuration.customButtonImage.toString().length > 0
+        ? Plasmoid.configuration.customButtonImage : Plasmoid.configuration.icon
     
     // Components
     property bool showKDEConnect: Plasmoid.configuration.showKDEConnect
@@ -116,6 +119,10 @@ PlasmoidItem {
         || Plasmoid.location === PlasmaCore.Types.BottomEdge
         || Plasmoid.location === PlasmaCore.Types.LeftEdge)
 
+    readonly property int panelButtonWidth: inPanel && Plasmoid.formFactor === PlasmaCore.Types.Horizontal ? 36 : -1
+    Layout.minimumWidth: panelButtonWidth
+    Layout.preferredWidth: panelButtonWidth
+
     property int plasmaVersion
 
     Plasma5Support.DataSource {
@@ -134,7 +141,12 @@ PlasmoidItem {
     switchWidth: fullRepWidth
     preferredRepresentation: inPanel ? Plasmoid.compactRepresentation : Plasmoid.fullRepresentation
     fullRepresentation: FullRepresentation { }
-    compactRepresentation: CompactRepresentation {}
+    compactRepresentation: CompactRepresentation {
+        controller: root
+        panelButtonWidth: root.panelButtonWidth
+        showPanelSwitches: !Plasmoid.configuration.useCustomButtonImage
+            && Plasmoid.configuration.icon === "adjustlevels"
+    }
 
     Plasmoid.contextualActions: [
         PlasmaCore.Action {

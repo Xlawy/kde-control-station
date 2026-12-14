@@ -55,6 +55,9 @@ ColumnLayout {
     Components.Volume{
         Layout.preferredHeight: root.sectionHeight / (root.volume_widget_title ? 2 : 2.8)
     }
+    Components.AirPods{
+        Layout.preferredHeight: hasConnectedDevice ? (noiseSupported ? root.sectionHeight * 0.56 : root.sectionHeight * 0.30) : root.sectionHeight * 0.28
+    }
     Components.MediaPlayer{
         Layout.preferredHeight: root.sectionHeight/2
     }
