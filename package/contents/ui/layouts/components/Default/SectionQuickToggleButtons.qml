@@ -40,12 +40,5 @@ Lib.Card {
             Components.NetworkBtn{}
             Components.BluetoothBtn{}
         }
-
-        RowLayout {
-            anchors.margins: 1
-            spacing: 1
-            Components.DndButton{}
-            Components.KDEConnect{}
-        }
     }
 }

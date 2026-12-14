@@ -42,14 +42,18 @@ ColumnLayout {
         spacing: 1
         anchors.margins: 1
 
-        Layout.preferredHeight: root.sectionHeight
-        Layout.maximumHeight: root.sectionHeight
+        Layout.preferredHeight: root.sectionHeight / 2
+        Layout.maximumHeight: root.sectionHeight / 2
         
-        // Network, Bluetooth and Settings Button
-        LayoutComponents.SectionQuickToggleButtons{}
+        // Network and Bluetooth
+        LayoutComponents.SectionQuickToggleButtons{
+            Layout.preferredWidth: root.fullRepWidth / 2
+        }
 
-        // Screen controls section
-        LayoutComponents.SectionScreenControls{}
+        // Brightness slider
+        LayoutComponents.SectionScreenControls{
+            Layout.preferredWidth: root.fullRepWidth / 2
+        }
     }
 
     Components.Volume{
