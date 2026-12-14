@@ -36,26 +36,32 @@ ColumnLayout {
         }
     }
 
+    // Connectivity row: 50% Network (live speed) + 50% Bluetooth
     RowLayout {
         id: sectionA
 
         spacing: 1
         anchors.margins: 1
 
-        Layout.preferredHeight: root.sectionHeight / 2
-        Layout.maximumHeight: root.sectionHeight / 2
-        
-        // Network and Bluetooth
-        LayoutComponents.SectionQuickToggleButtons{
+        Layout.fillWidth: true
+        Layout.preferredHeight: root.sectionHeight * 0.36
+        Layout.maximumHeight: root.sectionHeight * 0.36
+
+        Components.NetworkBtn {
+            isLongButton: true
             Layout.preferredWidth: root.fullRepWidth / 2
         }
 
-        // Brightness slider
-        LayoutComponents.SectionScreenControls{
+        Components.BluetoothBtn {
+            isLongButton: true
             Layout.preferredWidth: root.fullRepWidth / 2
         }
     }
 
+    Components.BrightnessSlider{
+        canTogglePage: true
+        Layout.preferredHeight: root.sectionHeight / (root.brightness_widget_title ? 2.15 : 2.8)
+    }
     Components.Volume{
         Layout.preferredHeight: root.sectionHeight / (root.volume_widget_title ? 2.15 : 2.8)
     }

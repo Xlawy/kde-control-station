@@ -39,9 +39,9 @@ Card {
             id: heading
             Layout.fillWidth: true
             Layout.fillHeight: true
-            
-            font.pixelSize: root.mediumFontSize
-            font.weight: Font.Bold
+
+            font.pixelSize: root.cardTitleFontSize
+            font.weight: Font.DemiBold
             elide: Text.ElideRight
             visible: !parent.small && text
             Layout.rowSpan: (isLongButton && !showTitle) ? 2 : 1
@@ -52,14 +52,16 @@ Card {
             id: title
             Layout.fillHeight: true
             Layout.fillWidth: true
-            Layout.margins:  (parent.small || !heading.visible) ? root.smallSpacing : 1
+            Layout.margins: (parent.small || !heading.visible) ? root.smallSpacing : 0
             Layout.rowSpan: heading.visible ? 1 : 2
-            font.pixelSize: (parent.small || heading.visible) ? root.smallFontSize+0.5 : root.mediumFontSize
-            font.weight: (parent.small || !heading.visible) ? Font.Bold : Font.Normal
+            font.pixelSize: (parent.small || heading.visible) ? root.smallFontSize : root.cardTitleFontSize
+            font.weight: (parent.small || !heading.visible) ? Font.DemiBold : Font.Medium
+            opacity: heading.visible ? 0.72 : 1.0
             horizontalAlignment: parent.small ? Qt.AlignHCenter : Qt.AlignLeft
             verticalAlignment: !heading.visible ? Qt.AlignVCenter : Qt.AlignTop
-            wrapMode: Text.WordWrap
-            elide: (plasmoid.configuration.layout == 1 && !isLongButton) ? Text.ElideNone : Text.ElideRight
+            maximumLineCount: heading.visible ? 1 : 2
+            wrapMode: heading.visible ? Text.NoWrap : Text.WordWrap
+            elide: Text.ElideRight
             visible: text && showTitle
         }
     }
