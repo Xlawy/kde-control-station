@@ -11,16 +11,13 @@ import "../lib" as Lib
 PageTemplate {
     id: vantagePage
 
-    sectionTitle: "联想控制中心"
+    sectionTitle: "Lenovo Vantage"
     extraHeaderItems: headerActionsRow
 
     readonly property string dbusService: "org.lenovo.Vantage"
     readonly property string dbusPath: "/org/lenovo/Vantage"
     readonly property string dbusIface: "org.lenovo.Vantage"
 
-    property real cpuTemp: -1
-    property real cpuUsage: -1
-    property string batHealth: ""
     property string fanMode: ""
     property string powerMode: ""
     property bool conservation: false
@@ -28,13 +25,10 @@ PageTemplate {
     property bool usbCharging: false
     property string daemonError: ""
     property bool busy: false
-    property int pollTick: 0
 
-    readonly property string tempText: cpuTemp > 0 ? Math.round(cpuTemp) + "°C" : "—"
-    readonly property real memoryPercent: percentValue(memoryUsage)
     readonly property real effectiveCpuUsage: {
         const v = percentValue(cpuSensorUsage)
-        return v >= 0 ? v : cpuUsage
+        return v >= 0 ? v : root.vantageCpuUsage
     }
     readonly property real gpuPercent: percentValue(gpuSensorUsage)
     readonly property string memoryAmount: {
@@ -56,47 +50,11 @@ PageTemplate {
         return value < 0 ? -1 : Math.min(value, 100)
     }
 
-    function percentText(val) {
-        return val >= 0 ? Math.round(val) + "%" : "—"
-    }
-
-    function extractValue(raw) {
-        if (raw !== undefined && raw !== null && typeof raw === "object" && raw.value !== undefined)
-            return raw.value
-        return raw
-    }
-
     function normalizeKey(raw) {
-        const unwrapped = extractValue(raw)
+        const unwrapped = root.unwrapDBusValue(raw)
         if (unwrapped === undefined || unwrapped === null)
             return ""
         return String(unwrapped).trim().toLowerCase().replace(/\s+/g, "_")
-    }
-
-    function fanLabel(key) {
-        switch (key) {
-        case "super_silent": return "静音"
-        case "standard": return "标准"
-        case "performance": return "性能"
-        case "dust_cleaning": return "除尘"
-        default: return "—"
-        }
-    }
-
-    function powerLabel(key) {
-        switch (key) {
-        case "quiet": return "省电"
-        case "balanced": return "平衡"
-        case "performance": return "性能"
-        default: return "—"
-        }
-    }
-
-    Sensors.Sensor {
-        id: memoryUsage
-        sensorId: "memory/physical/usedPercent"
-        enabled: root.expanded
-        updateRateLimit: 1000
     }
 
     Sensors.Sensor {
@@ -135,10 +93,10 @@ PageTemplate {
         })
         reply.finished.connect(function() {
             if (reply.isError) {
-                daemonError = "无法连接 vantaged 服务"
+                daemonError = "Unable to connect to vantaged service"
             } else {
                 daemonError = ""
-                onSuccess(extractValue(reply.value))
+                onSuccess(root.unwrapDBusValue(reply.value))
             }
         })
     }
@@ -156,7 +114,7 @@ PageTemplate {
         reply.finished.connect(function() {
             busy = false
             if (reply.isError) {
-                daemonError = "设置失败：" + (reply.error.message || member)
+                daemonError = "Failed to set " + member + ": " + (reply.error.message || "")
             } else {
                 daemonError = ""
             }
@@ -165,24 +123,8 @@ PageTemplate {
         })
     }
 
-    function refreshSensors() {
-        callGet("GetSensors", function(val) {
-            if (!val || typeof val !== "object")
-                return
-            const ct = Number(extractValue(val.cpu_temp))
-            cpuTemp = (Number.isFinite(ct) && ct > 0) ? ct : -1
-
-            const cu = Number(extractValue(val.cpu_usage))
-            cpuUsage = (Number.isFinite(cu) && cu >= 0) ? Math.min(100, cu) : -1
-
-            const health = extractValue(val.bat_health)
-            if (health !== undefined && health !== null && String(health).length > 0)
-                batHealth = String(health)
-        })
-    }
-
     function refreshSummary() {
-        refreshSensors()
+        root.refreshVantageTelemetry()
         callGet("GetFanMode", function(val) { fanMode = normalizeKey(val) })
         callGet("GetPowerMode", function(val) { powerMode = normalizeKey(val) })
     }
@@ -234,23 +176,6 @@ PageTemplate {
         }
     }
 
-    Timer {
-        id: pollTimer
-        interval: 2000
-        repeat: true
-        running: root.expanded
-        onTriggered: {
-            vantagePage.pollTick = (vantagePage.pollTick + 1) % 4
-            vantagePage.refreshSensors()
-            if (vantagePage.pollTick === 0) {
-                if (vantagePage.shown)
-                    vantagePage.refreshAll()
-                else
-                    vantagePage.refreshSummary()
-            }
-        }
-    }
-
     Connections {
         target: root
         function onExpandedChanged() {
@@ -271,7 +196,7 @@ PageTemplate {
         PlasmaComponents.ToolButton {
             icon.name: "view-refresh-symbolic"
             display: PlasmaComponents.AbstractButton.IconOnly
-            PlasmaComponents.ToolTip.text: "刷新状态"
+            PlasmaComponents.ToolTip.text: "Refresh"
             PlasmaComponents.ToolTip.visible: hovered
             onClicked: vantagePage.refreshAll()
         }
@@ -279,7 +204,7 @@ PageTemplate {
         PlasmaComponents.ToolButton {
             icon.name: "window-new-symbolic"
             display: PlasmaComponents.AbstractButton.IconOnly
-            PlasmaComponents.ToolTip.text: "打开 Vantage 窗口"
+            PlasmaComponents.ToolTip.text: "Open Vantage App"
             PlasmaComponents.ToolTip.visible: hovered
             onClicked: {
                 launcher.connectSource("vantage-gui")
@@ -296,7 +221,7 @@ PageTemplate {
             width: parent.width
             spacing: root.smallSpacing
 
-            // Sensors Card
+            // Resources Card
             Lib.Card {
                 Layout.fillWidth: true
                 Layout.preferredHeight: sensorsCol.implicitHeight + root.largeSpacing * 2 + 12
@@ -305,18 +230,18 @@ PageTemplate {
                     id: sensorsCol
                     anchors.fill: parent
                     anchors.margins: root.largeSpacing
-                    spacing: root.smallSpacing
+                    spacing: root.mediumSpacing
 
                     SensorRow {
                         label: "CPU"
-                        detail: vantagePage.tempText
+                        detail: root.vantageTempText
                         usage: vantagePage.effectiveCpuUsage
                     }
 
                     SensorRow {
-                        label: "内存"
+                        label: "Memory"
                         detail: vantagePage.memoryAmount
-                        usage: vantagePage.memoryPercent
+                        usage: root.vantageMemoryPercent
                     }
 
                     SensorRow {
@@ -338,22 +263,24 @@ PageTemplate {
                     spacing: root.mediumSpacing
 
                     ToggleRow {
-                        title: "电池养护"
-                        subtitle: vantagePage.batHealth.length > 0
-                            ? "限制充电上限 · 电池健康度 " + vantagePage.batHealth + "%"
-                            : "限制充电上限以延长电池寿命"
+                        title: "Battery Conservation"
+                        subtitle: root.vantageBatHealth.length > 0
+                            ? "Limit charge threshold · Health " + root.vantageBatHealth + "%"
+                            : "Limit charge threshold to extend battery lifespan"
                         checked: vantagePage.conservation
                         onToggled: function(state) { vantagePage.setConservation(state) }
                     }
 
                     ToggleRow {
-                        title: "Fn 快捷键锁"
+                        title: "Fn Lock"
+                        subtitle: "Use F1–F12 keys directly without holding Fn"
                         checked: vantagePage.fnLock
                         onToggled: function(state) { vantagePage.setFnLock(state) }
                     }
 
                     ToggleRow {
-                        title: "关机 USB 供电"
+                        title: "Always-On USB"
+                        subtitle: "Keep USB ports powered when powered off"
                         checked: vantagePage.usbCharging
                         onToggled: function(state) { vantagePage.setUsbCharging(state) }
                     }
@@ -380,7 +307,7 @@ PageTemplate {
         property string detail: ""
 
         Layout.fillWidth: true
-        spacing: 3
+        spacing: 4
 
         RowLayout {
             Layout.fillWidth: true
@@ -388,13 +315,13 @@ PageTemplate {
 
             PlasmaComponents.Label {
                 text: sensorRow.label
-                font.pixelSize: root.mediumFontSize
-                font.weight: Font.Medium
+                font.pixelSize: root.cardTitleFontSize
+                font.weight: Font.DemiBold
             }
 
             PlasmaComponents.Label {
                 Layout.fillWidth: true
-                opacity: 0.7
+                opacity: 0.68
                 font.pixelSize: root.smallFontSize
                 text: sensorRow.detail
             }
@@ -402,8 +329,9 @@ PageTemplate {
             PlasmaComponents.Label {
                 horizontalAlignment: Text.AlignRight
                 font.pixelSize: root.smallFontSize
-                opacity: sensorRow.usage >= 0 ? 1.0 : 0.65
-                text: vantagePage.percentText(sensorRow.usage)
+                font.weight: Font.Medium
+                opacity: sensorRow.usage >= 0 ? 0.92 : 0.6
+                text: root.formatPercent(sensorRow.usage)
             }
         }
 
@@ -433,13 +361,14 @@ PageTemplate {
             PlasmaComponents.Label {
                 Layout.fillWidth: true
                 text: toggleRow.title
-                font.pixelSize: root.mediumFontSize
+                font.pixelSize: root.cardTitleFontSize
+                font.weight: Font.DemiBold
             }
 
             PlasmaComponents.Label {
                 visible: toggleRow.subtitle.length > 0
                 Layout.fillWidth: true
-                opacity: 0.7
+                opacity: 0.68
                 font.pixelSize: root.smallFontSize
                 text: toggleRow.subtitle
                 elide: Text.ElideRight

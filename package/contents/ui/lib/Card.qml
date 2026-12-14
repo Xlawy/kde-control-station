@@ -41,7 +41,7 @@ Rectangle {
 
     property bool roundedWidget: false
 
-    property int cornerRadius: roundedWidget ? 50 : 12
+    property int cornerRadius: roundedWidget ? 50 : 14
 
     property var margins: shadowContainer.margins
     default property alias content: dataContainer.data
@@ -71,7 +71,7 @@ Rectangle {
         anchors.margins: 0
         layer.enabled: true
 
-        opacity: 0.1 // This controls the opcity of the shadow
+        opacity: 0.07 // This controls the opacity of the shadow
         clip: true
 
         /*
@@ -104,7 +104,7 @@ Rectangle {
                 Qt.rgba(root.themeBgColor.r, root.themeBgColor.g, root.themeBgColor.b, root.transparencyLevel/100)
                 : root.themeBgColor
 
-        border.color: glassEffect ? Qt.rgba(255, 255, 255, 0.18): root.disabledBgColor
+        border.color: glassEffect ? Qt.rgba(255, 255, 255, 0.18) : root.subtleBorderColor
         border.width: root.showBorders && bordr ? 1 : 0
         anchors.centerIn: shadowContainer
         width: shadowWidget.width

@@ -12,7 +12,7 @@ Lib.Card {
     readonly property color activePillColor: root.useSystemColorsOnToggles ? root.themeHighlightColor : root.toggleButtonsColor
     readonly property color activeTextColor: root.useSystemColorsOnToggles ? Kirigami.Theme.highlightedTextColor : root.toggleButtonsIconColor
 
-    cornerRadius: roundedWidget ? 24 : 12
+    cornerRadius: roundedWidget ? 24 : 14
     Layout.fillWidth: true
     Layout.fillHeight: true
 
@@ -27,9 +27,9 @@ Lib.Card {
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: root.largeSpacing
-        spacing: 5 * root.scale
+        spacing: 6 * root.scale
 
-        // Row 1: Header + CPU/DRAM badges + arrow indicator
+        // Row 1: Header + CPU/MEM badges + chevron
         RowLayout {
             Layout.fillWidth: true
             spacing: root.smallSpacing
@@ -38,156 +38,186 @@ Lib.Card {
                 source: "speedometer"
                 Layout.preferredWidth: 16 * root.scale
                 Layout.preferredHeight: 16 * root.scale
+                opacity: 0.95
             }
 
             PlasmaComponents.Label {
                 Layout.fillWidth: true
-                text: "联想控制中心"
+                text: "Vantage"
                 font.weight: Font.DemiBold
-                font.pixelSize: root.mediumFontSize
+                font.pixelSize: root.cardTitleFontSize
                 elide: Text.ElideRight
             }
 
-            // CPU Temp badge
             Rectangle {
                 radius: 6 * root.scale
-                color: root.disabledBgColor
+                color: root.trackBgColor
                 implicitWidth: cpuBadge.implicitWidth + 10 * root.scale
-                implicitHeight: cpuBadge.implicitHeight + 3 * root.scale
+                implicitHeight: cpuBadge.implicitHeight + 4 * root.scale
 
                 PlasmaComponents.Label {
                     id: cpuBadge
                     anchors.centerIn: parent
-                    text: "CPU " + vantagePage.tempText
+                    text: "CPU " + root.vantageTempText
                     font.pixelSize: root.smallFontSize
                     font.weight: Font.Medium
+                    opacity: 0.88
                 }
             }
 
-            // DRAM badge
             Rectangle {
                 radius: 6 * root.scale
-                color: root.disabledBgColor
+                color: root.trackBgColor
                 implicitWidth: memBadge.implicitWidth + 10 * root.scale
-                implicitHeight: memBadge.implicitHeight + 3 * root.scale
+                implicitHeight: memBadge.implicitHeight + 4 * root.scale
 
                 PlasmaComponents.Label {
                     id: memBadge
                     anchors.centerIn: parent
-                    text: "内存 " + vantagePage.percentText(vantagePage.memoryPercent)
+                    text: "MEM " + root.formatPercent(root.vantageMemoryPercent)
                     font.pixelSize: root.smallFontSize
                     font.weight: Font.Medium
+                    opacity: 0.88
                 }
             }
 
-            // Arrow indicator (entire card background is clickable)
             Kirigami.Icon {
                 source: "arrow-right"
-                Layout.preferredWidth: 14 * root.scale
-                Layout.preferredHeight: 14 * root.scale
-                opacity: cardBgMouse.containsMouse ? 1.0 : 0.6
+                Layout.preferredWidth: 13 * root.scale
+                Layout.preferredHeight: 13 * root.scale
+                opacity: cardBgMouse.containsMouse ? 1.0 : 0.55
                 Behavior on opacity { NumberAnimation { duration: 120 } }
             }
         }
 
-        // Row 2: Power Mode
+        // Row 2: Power Mode segmented track
         RowLayout {
             Layout.fillWidth: true
-            spacing: 4 * root.scale
+            spacing: 6 * root.scale
 
             PlasmaComponents.Label {
-                text: "电源"
+                text: "Power"
                 font.pixelSize: root.smallFontSize
-                opacity: 0.72
-                Layout.preferredWidth: 28 * root.scale
+                font.weight: Font.Medium
+                opacity: 0.68
+                Layout.preferredWidth: 38 * root.scale
             }
 
-            Repeater {
-                model: [
-                    { id: "quiet", label: "省电" },
-                    { id: "balanced", label: "平衡" },
-                    { id: "performance", label: "性能" }
-                ]
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 28 * root.scale
+                radius: 8 * root.scale
+                color: root.trackBgColor
 
-                delegate: Rectangle {
-                    required property var modelData
-                    readonly property bool isActive: vantagePage.powerMode === modelData.id
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 3 * root.scale
+                    spacing: 3 * root.scale
 
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 24 * root.scale
-                    radius: 7 * root.scale
-                    color: isActive ? vantageCard.activePillColor : (powerMouse.containsMouse ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.14) : root.disabledBgColor)
+                    Repeater {
+                        model: [
+                            { id: "quiet", label: "Quiet" },
+                            { id: "balanced", label: "Balanced" },
+                            { id: "performance", label: "Perf" }
+                        ]
 
-                    Behavior on color {
-                        ColorAnimation { duration: 120 }
-                    }
+                        delegate: Rectangle {
+                            required property var modelData
+                            readonly property bool isActive: vantagePage.powerMode === modelData.id
 
-                    PlasmaComponents.Label {
-                        anchors.centerIn: parent
-                        text: modelData.label
-                        font.pixelSize: root.smallFontSize
-                        font.weight: isActive ? Font.DemiBold : Font.Normal
-                        color: isActive ? vantageCard.activeTextColor : Kirigami.Theme.textColor
-                    }
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            radius: 6 * root.scale
+                            color: isActive
+                                ? vantageCard.activePillColor
+                                : (powerMouse.containsMouse ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.10) : "transparent")
 
-                    MouseArea {
-                        id: powerMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: vantagePage.setPowerMode(modelData.id)
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            PlasmaComponents.Label {
+                                anchors.centerIn: parent
+                                text: modelData.label
+                                font.pixelSize: root.smallFontSize
+                                font.weight: isActive ? Font.DemiBold : Font.Medium
+                                color: isActive ? vantageCard.activeTextColor : Kirigami.Theme.textColor
+                                opacity: isActive ? 1.0 : 0.78
+                            }
+
+                            MouseArea {
+                                id: powerMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: vantagePage.setPowerMode(modelData.id)
+                            }
+                        }
                     }
                 }
             }
         }
 
-        // Row 3: Fan Mode
+        // Row 3: Fan Mode segmented track
         RowLayout {
             Layout.fillWidth: true
-            spacing: 4 * root.scale
+            spacing: 6 * root.scale
 
             PlasmaComponents.Label {
-                text: "风扇"
+                text: "Fan"
                 font.pixelSize: root.smallFontSize
-                opacity: 0.72
-                Layout.preferredWidth: 28 * root.scale
+                font.weight: Font.Medium
+                opacity: 0.68
+                Layout.preferredWidth: 38 * root.scale
             }
 
-            Repeater {
-                model: [
-                    { id: "super_silent", label: "静音" },
-                    { id: "standard", label: "标准" },
-                    { id: "performance", label: "性能" },
-                    { id: "dust_cleaning", label: "除尘" }
-                ]
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 28 * root.scale
+                radius: 8 * root.scale
+                color: root.trackBgColor
 
-                delegate: Rectangle {
-                    required property var modelData
-                    readonly property bool isActive: vantagePage.fanMode === modelData.id
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 3 * root.scale
+                    spacing: 3 * root.scale
 
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 24 * root.scale
-                    radius: 7 * root.scale
-                    color: isActive ? vantageCard.activePillColor : (fanMouse.containsMouse ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.14) : root.disabledBgColor)
+                    Repeater {
+                        model: [
+                            { id: "super_silent", label: "Silent" },
+                            { id: "standard", label: "Standard" },
+                            { id: "performance", label: "Perf" },
+                            { id: "dust_cleaning", label: "Dust" }
+                        ]
 
-                    Behavior on color {
-                        ColorAnimation { duration: 120 }
-                    }
+                        delegate: Rectangle {
+                            required property var modelData
+                            readonly property bool isActive: vantagePage.fanMode === modelData.id
 
-                    PlasmaComponents.Label {
-                        anchors.centerIn: parent
-                        text: modelData.label
-                        font.pixelSize: root.smallFontSize
-                        font.weight: isActive ? Font.DemiBold : Font.Normal
-                        color: isActive ? vantageCard.activeTextColor : Kirigami.Theme.textColor
-                    }
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            radius: 6 * root.scale
+                            color: isActive
+                                ? vantageCard.activePillColor
+                                : (fanMouse.containsMouse ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.10) : "transparent")
 
-                    MouseArea {
-                        id: fanMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: vantagePage.setFanMode(modelData.id)
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            PlasmaComponents.Label {
+                                anchors.centerIn: parent
+                                text: modelData.label
+                                font.pixelSize: root.smallFontSize
+                                font.weight: isActive ? Font.DemiBold : Font.Medium
+                                color: isActive ? vantageCard.activeTextColor : Kirigami.Theme.textColor
+                                opacity: isActive ? 1.0 : 0.78
+                            }
+
+                            MouseArea {
+                                id: fanMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: vantagePage.setFanMode(modelData.id)
+                            }
+                        }
                     }
                 }
             }

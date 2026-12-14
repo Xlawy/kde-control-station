@@ -63,22 +63,20 @@ Card {
                 id: title
                 Layout.fillHeight: true
                 Layout.fillWidth: true
-                Layout.alignment: Qt.AlignLeft
-                font.pixelSize: root.largeFontSize
-                font.weight: Font.Bold
-                font.capitalization: Font.Capitalize
+                Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
+                font.pixelSize: root.cardTitleFontSize
+                font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
 
             PlasmaComponents.Label {
                 id: secondaryTitle
-                visible: root.showPercentage
+                visible: secondaryTitle.text.length > 0
                 Layout.fillHeight: true
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignRight
-                font.pixelSize: root.largeFontSize
-                font.weight: Font.Bold
-                font.capitalization: Font.Capitalize
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                font.pixelSize: root.smallFontSize
+                font.weight: Font.Medium
+                opacity: 0.68
                 horizontalAlignment: Text.AlignRight
             }
 

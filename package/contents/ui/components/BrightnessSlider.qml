@@ -21,7 +21,7 @@ Item {
     property bool canTogglePage: false
 
     property bool glassEffect: false
-    property int cornerRadius: roundedWidget ? 22 : 12
+    property int cornerRadius: roundedWidget ? 22 : 14
     property bool mediumSizeSlider: false
 
     property bool flat: false
@@ -78,7 +78,7 @@ Item {
             readonly property int brightnessMin: (mainScreen.maxBrightness > 100 ? 1 : 0)
 
             // Slider properties
-            title: mainScreen.label
+            title: "Display"
             source: "brightness-high-symbolic"
             secondaryTitle: Math.round((mainScreen.brightness / mainScreen.maxBrightness)*100) + "%"
 

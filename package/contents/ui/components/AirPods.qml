@@ -19,7 +19,7 @@ Lib.Card {
     readonly property color activeTextColor: root.useSystemColorsOnToggles ? Kirigami.Theme.highlightedTextColor : root.toggleButtonsIconColor
 
     visible: true
-    cornerRadius: roundedWidget ? 24 : 12
+    cornerRadius: roundedWidget ? 24 : 14
     Layout.fillWidth: true
     Layout.fillHeight: true
 
@@ -103,10 +103,20 @@ Lib.Card {
         return info && info.level != null && info.level <= 20 && !info.charging
     }
 
+    // Click anywhere on card when disconnected to open Bluetooth page
+    MouseArea {
+        id: cardMouse
+        anchors.fill: parent
+        enabled: !airpodsCard.hasConnectedDevice
+        hoverEnabled: enabled
+        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: fullRep.togglePage(fullRep.defaultInitialWidth, 400, bluetoothPage)
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: root.largeSpacing
-        spacing: root.smallSpacing
+        spacing: root.mediumSpacing
 
         // Top row: Icon + Device Name + Battery Badges (or Disconnected status)
         RowLayout {
@@ -116,42 +126,37 @@ Lib.Card {
 
             Kirigami.Icon {
                 source: "audio-headphones"
-                Layout.preferredWidth: 18 * root.scale
-                Layout.preferredHeight: 18 * root.scale
-                opacity: airpodsCard.hasConnectedDevice ? 1.0 : 0.65
+                Layout.preferredWidth: 16 * root.scale
+                Layout.preferredHeight: 16 * root.scale
+                opacity: airpodsCard.hasConnectedDevice ? 0.95 : 0.6
             }
 
             PlasmaComponents.Label {
                 Layout.fillWidth: true
                 text: airpodsCard.hasConnectedDevice ? (airpodsCard.currentDevice.name || "AirPods") : "AirPods"
                 font.weight: Font.DemiBold
-                font.pixelSize: root.mediumFontSize
+                font.pixelSize: root.cardTitleFontSize
                 elide: Text.ElideRight
-                opacity: airpodsCard.hasConnectedDevice ? 1.0 : 0.75
+                opacity: airpodsCard.hasConnectedDevice ? 1.0 : 0.78
             }
 
-            // Disconnected badge (click to open Bluetooth page)
+            // Disconnected badge
             Rectangle {
                 visible: !airpodsCard.hasConnectedDevice
-                radius: 6 * root.scale
-                color: disconnectedMouse.containsMouse ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.16) : root.disabledBgColor
+                radius: 7 * root.scale
+                color: cardMouse.containsMouse ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.14) : root.trackBgColor
                 implicitWidth: disconnectedLabel.implicitWidth + 12 * root.scale
                 implicitHeight: disconnectedLabel.implicitHeight + 4 * root.scale
+
+                Behavior on color { ColorAnimation { duration: 120 } }
 
                 PlasmaComponents.Label {
                     id: disconnectedLabel
                     anchors.centerIn: parent
-                    text: serviceWatcher.registered ? "未连接" : "服务未运行"
+                    text: serviceWatcher.registered ? "Disconnected" : "Service Off"
                     font.pixelSize: root.smallFontSize
-                    opacity: 0.8
-                }
-
-                MouseArea {
-                    id: disconnectedMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: fullRep.togglePage(fullRep.defaultInitialWidth, 400, bluetoothPage)
+                    font.weight: Font.Medium
+                    opacity: 0.72
                 }
             }
 
@@ -170,7 +175,7 @@ Lib.Card {
                         } else {
                             if (b.left) items.push({ text: airpodsCard.formatBattery("L", b.left), low: airpodsCard.isLowBattery(b.left) })
                             if (b.right) items.push({ text: airpodsCard.formatBattery("R", b.right), low: airpodsCard.isLowBattery(b.right) })
-                            if (b.case) items.push({ text: airpodsCard.formatBattery("盒", b.case), low: airpodsCard.isLowBattery(b.case) })
+                            if (b.case) items.push({ text: airpodsCard.formatBattery("Case", b.case), low: airpodsCard.isLowBattery(b.case) })
                         }
                         return items
                     }
@@ -178,7 +183,7 @@ Lib.Card {
                     delegate: Rectangle {
                         required property var modelData
                         radius: 6 * root.scale
-                        color: root.disabledBgColor
+                        color: root.trackBgColor
                         implicitWidth: badgeLabel.implicitWidth + 10 * root.scale
                         implicitHeight: badgeLabel.implicitHeight + 4 * root.scale
 
@@ -195,54 +200,61 @@ Lib.Card {
             }
         }
 
-        // Bottom row: Noise Control Mode Pills
-        RowLayout {
+        // Bottom row: Sleek recessed segmented track for Noise Control
+        Rectangle {
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            Layout.preferredHeight: 30 * root.scale
             visible: airpodsCard.noiseSupported
-            spacing: 4 * root.scale
+            radius: 9 * root.scale
+            color: root.trackBgColor
 
-            Repeater {
-                model: {
-                    const modes = [
-                        { id: "off", label: "关闭" },
-                        { id: "anc", label: "降噪" },
-                        { id: "transparency", label: "通透" }
-                    ]
-                    if (airpodsCard.adaptiveSupported) {
-                        modes.push({ id: "adaptive", label: "自适应" })
-                    }
-                    return modes
-                }
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: 3 * root.scale
+                spacing: 3 * root.scale
 
-                delegate: Rectangle {
-                    required property var modelData
-                    readonly property bool isActive: airpodsCard.currentMode === modelData.id
-
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.minimumHeight: 28 * root.scale
-                    radius: 8 * root.scale
-                    color: isActive ? airpodsCard.activePillColor : (pillMouse.containsMouse ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.14) : root.disabledBgColor)
-
-                    Behavior on color {
-                        ColorAnimation { duration: 120 }
+                Repeater {
+                    model: {
+                        const modes = [
+                            { id: "off", label: "Off" },
+                            { id: "anc", label: "ANC" },
+                            { id: "transparency", label: "Aware" }
+                        ]
+                        if (airpodsCard.adaptiveSupported) {
+                            modes.push({ id: "adaptive", label: "Adaptive" })
+                        }
+                        return modes
                     }
 
-                    PlasmaComponents.Label {
-                        anchors.centerIn: parent
-                        text: modelData.label
-                        font.pixelSize: root.smallFontSize
-                        font.weight: isActive ? Font.DemiBold : Font.Normal
-                        color: isActive ? airpodsCard.activeTextColor : Kirigami.Theme.textColor
-                    }
+                    delegate: Rectangle {
+                        required property var modelData
+                        readonly property bool isActive: airpodsCard.currentMode === modelData.id
 
-                    MouseArea {
-                        id: pillMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: airpodsCard.setNoiseMode(modelData.id)
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        radius: 7 * root.scale
+                        color: isActive
+                            ? airpodsCard.activePillColor
+                            : (pillMouse.containsMouse ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.10) : "transparent")
+
+                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                        PlasmaComponents.Label {
+                            anchors.centerIn: parent
+                            text: modelData.label
+                            font.pixelSize: root.smallFontSize
+                            font.weight: isActive ? Font.DemiBold : Font.Medium
+                            color: isActive ? airpodsCard.activeTextColor : Kirigami.Theme.textColor
+                            opacity: isActive ? 1.0 : 0.78
+                        }
+
+                        MouseArea {
+                            id: pillMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: airpodsCard.setNoiseMode(modelData.id)
+                        }
                     }
                 }
             }

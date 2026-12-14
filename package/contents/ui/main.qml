@@ -1,16 +1,18 @@
-import QtQuick 2.15
-import QtQuick.Controls 2.15
+import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import "js/colorType.js" as ColorType
 import org.kde.kirigami as Kirigami
 import org.kde.kitemmodels as KItemModels
+import org.kde.ksysguard.sensors as Sensors
 import org.kde.plasma.plasma5support as Plasma5Support
+import org.kde.plasma.workspace.dbus as DBus
 
 PlasmoidItem {
     id: root
-    
+
     clip: true
 
     // PROPERTIES
@@ -25,12 +27,12 @@ PlasmoidItem {
     property string generalDarkTheme: preferChangeGlobalTheme ? Plasmoid.configuration.darkGlobalTheme : Plasmoid.configuration.darkTheme
 
     property var scale: Plasmoid.configuration.scale * 1 / 100
-    property int fullRepWidth: { 
+    property int fullRepWidth: {
         switch (plasmoid.configuration.layout) {
             case 0: return 420 * scale;
             case 3: return 330 * scale;
-            case 4: return 330 * scale; //custom/
-            default: return 380 * scale
+            case 4: return 330 * scale; // custom
+            default: return 380 * scale;
         }
     }
     property int fullRepHeight: 380 * scale
@@ -43,24 +45,89 @@ PlasmoidItem {
     property int buttonMargin: 4 * scale
     property int buttonHeight: 48 * scale
 
-    property int largeFontSize: 15 * scale
-    property int mediumFontSize: 13 * scale
+    // Unified typography scale
+    property int largeFontSize: 14 * scale
+    property int cardTitleFontSize: 13 * scale
+    property int mediumFontSize: 12 * scale
     property int smallFontSize: 11 * scale
 
     property int itemSpacing: 8
 
-    // COlors variables
+    // Color variables
     property color themeBgColor: Kirigami.Theme.backgroundColor
     property color themeHighlightColor: Kirigami.Theme.highlightColor
     property bool isDarkTheme: ColorType.isDark(themeBgColor)
-    property color disabledBgColor: isDarkTheme ? Qt.rgba(255, 255, 255, 0.15) : Qt.rgba(0, 0, 0, 0.15)
+    property color disabledBgColor: isDarkTheme ? Qt.rgba(255, 255, 255, 0.10) : Qt.rgba(0, 0, 0, 0.08)
+    property color trackBgColor: isDarkTheme ? Qt.rgba(0, 0, 0, 0.22) : Qt.rgba(0, 0, 0, 0.06)
+    property color subtleBorderColor: isDarkTheme ? Qt.rgba(255, 255, 255, 0.09) : Qt.rgba(0, 0, 0, 0.08)
     property color redColor: Kirigami.Theme.negativeTextColor
-    
+
+    // Shared Lenovo Vantage telemetry (used by top bar & popup)
+    property real vantageCpuTemp: -1
+    property real vantageCpuUsage: -1
+    property string vantageBatHealth: ""
+    readonly property string vantageTempText: vantageCpuTemp > 0 ? Math.round(vantageCpuTemp) + "°C" : "—"
+    readonly property real vantageMemoryPercent: {
+        const v = memoryUsageSensor.value
+        return (typeof v === "number" && Number.isFinite(v) && v >= 0) ? Math.min(v, 100) : -1
+    }
+
+    function formatPercent(val) {
+        return val >= 0 ? Math.round(val) + "%" : "—"
+    }
+
+    function unwrapDBusValue(raw) {
+        if (raw !== undefined && raw !== null && typeof raw === "object" && raw.value !== undefined)
+            return raw.value
+        return raw
+    }
+
+    function refreshVantageTelemetry() {
+        const reply = DBus.SystemBus.asyncCall({
+            service: "org.lenovo.Vantage",
+            path: "/org/lenovo/Vantage",
+            iface: "org.lenovo.Vantage",
+            member: "GetSensors"
+        })
+        reply.finished.connect(function() {
+            if (reply.isError)
+                return
+            const val = root.unwrapDBusValue(reply.value)
+            if (!val || typeof val !== "object")
+                return
+            const ct = Number(root.unwrapDBusValue(val.cpu_temp))
+            root.vantageCpuTemp = (Number.isFinite(ct) && ct > 0) ? ct : -1
+
+            const cu = Number(root.unwrapDBusValue(val.cpu_usage))
+            root.vantageCpuUsage = (Number.isFinite(cu) && cu >= 0) ? Math.min(100, cu) : -1
+
+            const health = root.unwrapDBusValue(val.bat_health)
+            if (health !== undefined && health !== null && String(health).length > 0)
+                root.vantageBatHealth = String(health)
+        })
+    }
+
+    Sensors.Sensor {
+        id: memoryUsageSensor
+        sensorId: "memory/physical/usedPercent"
+        updateRateLimit: 1000
+    }
+
+    Timer {
+        id: telemetryTimer
+        interval: 2000
+        repeat: true
+        running: true
+        onTriggered: root.refreshVantageTelemetry()
+    }
+
+    Component.onCompleted: refreshVantageTelemetry()
+
     // Main Icon
     Plasmoid.icon: Plasmoid.configuration.useCustomButtonImage
         && Plasmoid.configuration.customButtonImage.toString().length > 0
         ? Plasmoid.configuration.customButtonImage : Plasmoid.configuration.icon
-    
+
     // Components
     property bool showKDEConnect: Plasmoid.configuration.showKDEConnect
     property bool showNightLight: Plasmoid.configuration.showNightLight
@@ -76,7 +143,7 @@ PlasmoidItem {
     property bool showCmd1: Plasmoid.configuration.showCmd1
     property bool showCmd2: Plasmoid.configuration.showCmd2
     property bool showPercentage: Plasmoid.configuration.showPercentage
-    
+
     property string cmdRun1: Plasmoid.configuration.cmdRun1
     property string cmdTitle1: Plasmoid.configuration.cmdTitle1
     property string cmdIcon1: Plasmoid.configuration.cmdIcon1
@@ -102,12 +169,10 @@ PlasmoidItem {
     property string screenshotCommand: Plasmoid.configuration.screenshotCommand
 
     property bool editingLayout: false
-
-    // Enables quick action(triggering action when clicking icon) on Quick toggle buttons
     property bool enableQuickActions: Plasmoid.configuration.enableQuickActions
 
     readonly property var layouts: {
-        "Default": 0, 
+        "Default": 0,
         "ControlCenter": 1,
         "Flat": 2,
         "Tahoe": 3,
@@ -119,9 +184,22 @@ PlasmoidItem {
         || Plasmoid.location === PlasmaCore.Types.BottomEdge
         || Plasmoid.location === PlasmaCore.Types.LeftEdge)
 
-    readonly property int panelButtonWidth: inPanel && Plasmoid.formFactor === PlasmaCore.Types.Horizontal ? 36 : -1
+    TextMetrics {
+        id: compactTextMetrics
+        font.family: Kirigami.Theme.defaultFont.family
+        font.pointSize: Kirigami.Theme.defaultFont.pointSize
+        font.weight: Font.DemiBold
+        text: "CPU 100°C  DRAM 100%"
+    }
+
+    readonly property int panelButtonWidth: inPanel && Plasmoid.formFactor === PlasmaCore.Types.Horizontal
+        ? Math.ceil(compactTextMetrics.advanceWidth) + 14
+        : -1
     Layout.minimumWidth: panelButtonWidth
     Layout.preferredWidth: panelButtonWidth
+
+    toolTipMainText: "Control Station"
+    toolTipSubText: "CPU " + root.vantageTempText + " · DRAM " + root.formatPercent(root.vantageMemoryPercent)
 
     property int plasmaVersion
 
@@ -130,13 +208,13 @@ PlasmoidItem {
         engine: "executable"
         connectedSources: ["plasmashell -v"]
         onNewData: {
-            if(data["exit code"] == 0){
+            if (data["exit code"] == 0) {
                 plasmaVersion = data.stdout.split(" ")[1].split(".")[1];
             }
             disconnectSource(connectedSources)
         }
     }
-    
+
     switchHeight: fullRepWidth
     switchWidth: fullRepWidth
     preferredRepresentation: inPanel ? Plasmoid.compactRepresentation : Plasmoid.fullRepresentation
@@ -144,15 +222,15 @@ PlasmoidItem {
     compactRepresentation: CompactRepresentation {
         controller: root
         panelButtonWidth: root.panelButtonWidth
-        showPanelSwitches: !Plasmoid.configuration.useCustomButtonImage
-            && Plasmoid.configuration.icon === "adjustlevels"
+        labelFont: compactTextMetrics.font
+        displayText: "CPU " + root.vantageTempText + "  DRAM " + root.formatPercent(root.vantageMemoryPercent)
     }
 
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
             text: i18n("Edit Layout")
             icon.name: "document-edit-symbolic"
-            visible: (Plasmoid.immutability !== PlasmaCore.Types.SystemImmutable) 
+            visible: (Plasmoid.immutability !== PlasmaCore.Types.SystemImmutable)
                      && Plasmoid.configuration.layout == layouts.Custom
             onTriggered: root.editingLayout = true
         }

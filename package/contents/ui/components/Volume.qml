@@ -17,7 +17,7 @@ Item {
     property bool canTogglePage: true
 
     property bool glassEffect: false
-    property int cornerRadius: roundedWidget ? 22 : 12
+    property int cornerRadius: roundedWidget ? 22 : 14
     property bool mediumSizeSlider: false
 
     property bool isLongButton: true
@@ -48,7 +48,7 @@ Item {
         Lib.Slider {
             id: slider
             useIconButton: true
-            title: i18n("Volume")
+            title: "Volume"
             canTogglePage: volumeControl.canTogglePage
             glassEffect: volumeControl.glassEffect
             cornerRadius: volumeControl.cornerRadius

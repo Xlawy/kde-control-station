@@ -15,7 +15,7 @@ Lib.Card {
     visible: root.showMediaPlayer
     property bool small: width < (root.fullRepWidth / 4)*3 
     property bool isLongButton: true
-    cornerRadius: roundedWidget ? 32 : 12
+    cornerRadius: roundedWidget ? 32 : 14
     Layout.fillWidth: true
     Layout.fillHeight: true
 
@@ -65,17 +65,17 @@ Lib.Card {
             PlasmaComponents.Label {
                 id: audioTitle
                 Layout.fillWidth: true
-                font.capitalization: Font.Capitalize
-                font.weight: Font.Bold
-                font.pixelSize: root.largeFontSize
+                font.weight: Font.DemiBold
+                font.pixelSize: root.cardTitleFontSize
                 enabled: mediaPlayerPage.track || (mediaPlayerPage.playbackStatus > Mpris.PlaybackStatus.Stopped) ? true : false
                 elide: Text.ElideRight
-                text: mediaPlayerPage.track ? mediaPlayerPage.track : (mediaPlayerPage.playbackStatus > Mpris.PlaybackStatus.Stopped) ? i18n("No title") : i18n("No media playing")
+                text: mediaPlayerPage.track ? mediaPlayerPage.track : (mediaPlayerPage.playbackStatus > Mpris.PlaybackStatus.Stopped) ? "Untitled" : "No media playing"
             }
             PlasmaComponents.Label {
                 id: audioArtist
                 Layout.fillWidth: true
-                font.pixelSize: root.mediumFontSize
+                font.pixelSize: root.smallFontSize
+                opacity: 0.72
                 text: mediaPlayerPage.artist
                 elide: Text.ElideRight
             }
