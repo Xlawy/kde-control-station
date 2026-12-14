@@ -84,6 +84,11 @@ Item {
         id: networkPage
     }
 
+    // Lenovo Vantage Page
+    Pages.VantagePage {
+        id: vantagePage
+    }
+
     Loader {
         id: wrapper
         source: fullRep.layouts[plasmoid.configuration.layout]
