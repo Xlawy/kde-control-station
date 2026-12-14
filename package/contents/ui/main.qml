@@ -189,7 +189,7 @@ PlasmoidItem {
         font.family: Kirigami.Theme.defaultFont.family
         font.pointSize: Kirigami.Theme.defaultFont.pointSize
         font.weight: Font.DemiBold
-        text: "CPU 100°C  DRAM 100%"
+        text: "CPU 100°C  MEM 100%"
     }
 
     readonly property int panelButtonWidth: inPanel && Plasmoid.formFactor === PlasmaCore.Types.Horizontal
@@ -199,7 +199,7 @@ PlasmoidItem {
     Layout.preferredWidth: panelButtonWidth
 
     toolTipMainText: "Control Station"
-    toolTipSubText: "CPU " + root.vantageTempText + " · DRAM " + root.formatPercent(root.vantageMemoryPercent)
+    toolTipSubText: "CPU " + root.vantageTempText + " · MEM " + root.formatPercent(root.vantageMemoryPercent)
 
     property int plasmaVersion
 
@@ -223,7 +223,7 @@ PlasmoidItem {
         controller: root
         panelButtonWidth: root.panelButtonWidth
         labelFont: compactTextMetrics.font
-        displayText: "CPU " + root.vantageTempText + "  DRAM " + root.formatPercent(root.vantageMemoryPercent)
+        displayText: "CPU " + root.vantageTempText + "  MEM " + root.formatPercent(root.vantageMemoryPercent)
     }
 
     Plasmoid.contextualActions: [
